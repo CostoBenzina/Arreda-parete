@@ -1,0 +1,804 @@
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arreda Parete - stanza A&C</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior: none;
+        }
+        /* Stile CAD per i canvas */
+        canvas {
+            touch-action: none;
+            cursor: crosshair;
+            display: block;
+        }
+        canvas.dragging {
+            cursor: grabbing;
+        }
+        /* Scrollbar personalizzata per la sidebar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+    <!-- Notifica Toast (in sostituzione di alert) -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 bg-emerald-600 text-white px-4 py-3 rounded-lg shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2 text-sm font-medium">
+        <span id="toast-msg">Operazione completata</span>
+    </div>
+
+    <!-- Sidebar Sinistra: Controlli -->
+    <aside class="w-full lg:w-80 xl:w-96 bg-slate-800 border-b lg:border-b-0 lg:border-r border-slate-700 flex flex-col max-h-none lg:max-h-screen overflow-y-auto shrink-0">
+        <!-- Header -->
+        <div class="p-4 border-b border-slate-700 flex items-center justify-between">
+            <div>
+                <h1 class="text-lg font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                    </svg>
+                    Arreda Parete
+                </h1>
+                <p class="text-xs text-slate-400">stanza A&amp;C</p>
+            </div>
+        </div>
+
+        <div class="p-4 space-y-3 flex-1">
+            <!-- Dimensioni Stanza (espandibile) -->
+            <details class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/80 group">
+                <summary class="text-xs font-semibold uppercase tracking-wider text-sky-400 cursor-pointer list-none flex items-center justify-between select-none">
+                    <span>Dimensioni Stanza (cm)</span>
+                    <span class="text-slate-400 transition-transform group-open:rotate-180">▼</span>
+                </summary>
+                <div class="mt-3">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Larghezza (X)</label>
+                            <input type="number" id="room-w" value="362" min="100" max="1500" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Lunghezza (Y)</label>
+                            <input type="number" id="room-l" value="362" min="100" max="1500" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Altezza (Z)</label>
+                            <input type="number" id="room-h" value="297" min="150" max="600" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                    </div>
+                    <button id="btn-update-room" class="mt-3 w-full bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium py-2 rounded-lg transition-colors">
+                        Aggiorna Misure Stanza
+                    </button>
+                </div>
+            </details>
+
+            <!-- Impostazioni Griglia e Snap (espandibile) -->
+            <details class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/80 group">
+                <summary class="text-xs font-semibold uppercase tracking-wider text-sky-400 cursor-pointer list-none flex items-center justify-between select-none">
+                    <span>Opzioni Griglia e Snap</span>
+                    <span class="text-slate-400 transition-transform group-open:rotate-180">▼</span>
+                </summary>
+                <div class="mt-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700/60">
+                        <label for="grid-step" class="text-sm text-slate-200">Spaziatura griglia (cm)</label>
+                        <input type="number" id="grid-step" value="10" min="1" max="200" class="w-20 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-sm text-white text-center focus:outline-none focus:border-sky-500">
+                    </div>
+                    <label class="flex items-center justify-between cursor-pointer select-none">
+                        <span class="text-sm text-slate-200">Snap tra mobili</span>
+                        <div class="relative">
+                            <input type="checkbox" id="toggle-snap-furniture" checked class="sr-only peer">
+                            <div class="w-10 h-5 bg-slate-600 rounded-full peer peer-checked:bg-sky-500 transition-colors"></div>
+                            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-5"></div>
+                        </div>
+                    </label>
+                    <div class="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-700/60">
+                        <span>Snap alle pareti</span>
+                        <span class="text-emerald-400 font-semibold">Sempre attivo</span>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Distinta Mobili (espandibile) -->
+            <details class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/80 group" open>
+                <summary class="text-xs font-semibold uppercase tracking-wider text-sky-400 cursor-pointer list-none flex items-center justify-between select-none">
+                    <span class="flex items-center gap-2">
+                        Distinta Mobili
+                        <span id="furn-count" class="text-[11px] bg-slate-700 px-2 py-0.5 rounded-full text-slate-300 font-normal">0</span>
+                    </span>
+                    <span class="text-slate-400 transition-transform group-open:rotate-180">▼</span>
+                </summary>
+                <div class="mt-3">
+                    <div id="furniture-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <p class="text-xs text-slate-500 italic text-center py-2">Nessun mobile inserito.</p>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-700/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400 font-medium">Totale stimato:</span>
+                        <span id="furn-total-price" class="font-bold text-emerald-400 font-mono">€ 0,00</span>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Salvataggio e Caricamento (espandibile) -->
+            <details class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/80 group">
+                <summary class="text-xs font-semibold uppercase tracking-wider text-sky-400 cursor-pointer list-none flex items-center justify-between select-none">
+                    <span>Progetto Locale</span>
+                    <span class="text-slate-400 transition-transform group-open:rotate-180">▼</span>
+                </summary>
+                <div class="mt-3 space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-save" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium py-2 px-2 rounded-lg transition-colors flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                            Salva
+                        </button>
+                        <button id="btn-load" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium py-2 px-2 rounded-lg transition-colors flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            Ricarica
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button id="btn-export-json" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-medium py-1.5 px-2 rounded-lg transition-colors">
+                            Esporta .json
+                        </button>
+                        <label class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-medium py-1.5 px-2 rounded-lg transition-colors text-center cursor-pointer">
+                            Importa .json
+                            <input type="file" id="input-import-json" accept=".json" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Aggiungi Mobile (ultima scheda, più vicina alle 2 viste) -->
+            <section class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/80">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-400 mb-3">Aggiungi Mobile</h2>
+                <form id="form-add-furniture" class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Nome mobile</label>
+                        <input type="text" id="furn-name" placeholder="Es. Armadio, Scrivania..." required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Largh. (cm)</label>
+                            <input type="number" id="furn-w" value="100" min="10" max="500" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Prof. (cm)</label>
+                            <input type="number" id="furn-d" value="60" min="10" max="500" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Alt. (cm)</label>
+                            <input type="number" id="furn-h" value="200" min="10" max="500" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Prezzo (€)</label>
+                        <input type="number" id="furn-price" value="0" min="0" step="0.01" placeholder="Es. 250.00" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1">
+                            <label class="block text-[11px] text-slate-400 mb-1">Colore</label>
+                            <input type="color" id="furn-color" value="#38bdf8" class="w-full h-9 bg-slate-800 border border-slate-600 rounded-lg cursor-pointer p-0.5">
+                        </div>
+                        <button type="submit" class="mt-4 flex-1 bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold py-2 px-3 rounded-lg transition-colors shadow-lg shadow-sky-900/30">
+                            + Inserisci
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </aside>
+
+    <!-- Area Principale: Due Viste CAD -->
+    <main class="flex-1 p-4 lg:p-6 flex flex-col gap-6 overflow-y-auto">
+        <!-- Info barra superiore -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 border border-slate-700 px-4 py-2.5 rounded-xl">
+            <div class="text-xs text-slate-300">
+                <span class="font-semibold text-sky-400">Suggerimento:</span> Trascina i mobili nella <strong>Pianta</strong>. Il <strong>Prospetto Parete Nord</strong> si aggiorna in automatico.
+            </div>
+            <div id="cursor-coords" class="text-xs font-mono text-emerald-400 bg-slate-900 px-2.5 py-1 rounded-md border border-slate-700">
+                X: 0 cm | Y: 0 cm
+            </div>
+        </div>
+
+        <!-- Griglia delle 2 Viste -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 flex-1 min-h-[420px]">
+            <!-- Vista 1: Pianta (Dall'alto) -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+                <div class="bg-slate-900/80 px-4 py-2.5 border-b border-slate-700 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                        <h3 class="text-sm font-semibold text-white">Vista in Pianta (Dall'alto)</h3>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-400" id="plan-dim-label">362 × 362 cm</span>
+                </div>
+                <div class="relative flex-1 bg-white min-h-[340px]" id="plan-container">
+                    <canvas id="canvas-plan" class="w-full h-full"></canvas>
+                </div>
+            </div>
+
+            <!-- Vista 2: Prospetto Frontale (Parete Nord) -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+                <div class="bg-slate-900/80 px-4 py-2.5 border-b border-slate-700 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <h3 class="text-sm font-semibold text-white">Prospetto Frontale (Parete Nord)</h3>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-400" id="elev-dim-label">362 × 297 cm</span>
+                </div>
+                <div class="relative flex-1 bg-white min-h-[340px]" id="elev-container">
+                    <canvas id="canvas-elev" class="w-full h-full"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * Stato dell'applicazione CAD 2D
+         * Tutte le misure sono espresse in centimetri (cm).
+         */
+        const state = {
+            room: { width: 362, length: 362, height: 297 },
+            gridStep: 10,     // Spaziatura griglia in cm (default 10 cm)
+            snapFurniture: true,
+            snapThreshold: 8, // Distanza in cm per attivare lo snap
+// ... existing code ... -->
+        /**
+         * Disegna una griglia CAD di sfondo
+         */
+        function drawGrid(ctx, width, height, stepPx = 20) {
+            // Evita cicli infiniti o freeze se stepPx è troppo piccolo
+            if (!stepPx || stepPx < 2) return;
+            ctx.save();
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            for (let x = 0; x < width; x += stepPx) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, height);
+            }
+            for (let y = 0; y < height; y += stepPx) {
+                ctx.moveTo(0, y); ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        /**
+         * Disegna la Vista in Pianta (Dall'alto)
+         */
+        function drawPlan() {
+            const rect = planContainer.getBoundingClientRect();
+            const W = rect.width;
+            const H = rect.height;
+            if (W <= 0 || H <= 0) return;
+
+            ctxPlan.clearRect(0, 0, W, H);
+            ctxPlan.fillStyle = '#ffffff';
+            ctxPlan.fillRect(0, 0, W, H);
+
+            const padding = 55;
+            const scaleX = (W - padding * 2) / state.room.width;
+            const scaleY = (H - padding * 2) / state.room.length;
+            const scale = Math.min(scaleX, scaleY);
+
+            const roomPxW = state.room.width * scale;
+            const roomPxL = state.room.length * scale;
+            const offsetX = (W - roomPxW) / 2;
+            const offsetY = (H - roomPxL) / 2;
+
+            planTransform = { scale, offsetX, offsetY };
+
+            // Stanza (sfondo bianco e griglia grigia sottile)
+            ctxPlan.fillStyle = '#ffffff';
+            ctxPlan.fillRect(offsetX, offsetY, roomPxW, roomPxL);
+
+            // Griglia interna stanza (spaziatura impostabile in cm, default 10 cm)
+            const step = Math.max(1, state.gridStep || 10);
+            ctxPlan.save();
+            ctxPlan.strokeStyle = '#cbd5e1';
+            ctxPlan.lineWidth = 1;
+            ctxPlan.beginPath();
+            for (let x = step; x < state.room.width; x += step) {
+                const px = Math.round(offsetX + x * scale) + 0.5;
+                ctxPlan.moveTo(px, offsetY);
+                ctxPlan.lineTo(px, offsetY + roomPxL);
+            }
+            for (let y = step; y < state.room.length; y += step) {
+                const py = Math.round(offsetY + y * scale) + 0.5;
+                ctxPlan.moveTo(offsetX, py);
+                ctxPlan.lineTo(offsetX + roomPxW, py);
+            }
+            ctxPlan.stroke();
+            ctxPlan.restore();
+
+            // Bordo stanza
+            ctxPlan.strokeStyle = '#334155';
+            ctxPlan.lineWidth = 3;
+            ctxPlan.strokeRect(offsetX, offsetY, roomPxW, roomPxL);
+
+            // Evidenziazione Parete Nord (in alto)
+            ctxPlan.strokeStyle = '#d97706';
+            ctxPlan.lineWidth = 4;
+            ctxPlan.beginPath();
+            ctxPlan.moveTo(offsetX, offsetY);
+            ctxPlan.lineTo(offsetX + roomPxW, offsetY);
+            ctxPlan.stroke();
+
+            // Etichetta Parete Nord
+            ctxPlan.fillStyle = '#b45309';
+            ctxPlan.font = 'bold 12px Inter, sans-serif';
+            ctxPlan.textAlign = 'center';
+            ctxPlan.fillText(`PARETE NORD (${state.room.width} cm)`, offsetX + roomPxW / 2, offsetY - 14);
+
+            // Etichetta quota lunghezza (sinistra)
+            ctxPlan.save();
+            ctxPlan.translate(offsetX - 18, offsetY + roomPxL / 2);
+            ctxPlan.rotate(-Math.PI / 2);
+            ctxPlan.fillStyle = '#475569';
+            ctxPlan.font = '11px Inter, sans-serif';
+            ctxPlan.fillText(`${state.room.length} cm`, 0, 0);
+            ctxPlan.restore();
+
+            // Disegno dei mobili in pianta
+            state.furnitures.forEach(f => {
+                const px = offsetX + f.x * scale;
+                const py = offsetY + f.y * scale;
+                const pw = f.w * scale;
+                const pd = f.d * scale;
+
+                const isSelected = f.id === state.selectedId || f.id === state.draggingId;
+
+                ctxPlan.save();
+                // Corpo del mobile
+                ctxPlan.fillStyle = f.color + 'cc'; // leggera trasparenza
+                ctxPlan.fillRect(px, py, pw, pd);
+
+                // Bordo del mobile
+                ctxPlan.strokeStyle = isSelected ? '#0f172a' : f.color;
+                ctxPlan.lineWidth = isSelected ? 2.5 : 1.5;
+                ctxPlan.strokeRect(px, py, pw, pd);
+
+                // Nome e misure al centro
+                ctxPlan.fillStyle = '#ffffff';
+                ctxPlan.font = 'bold 11px Inter, sans-serif';
+                ctxPlan.textAlign = 'center';
+                ctxPlan.textBaseline = 'middle';
+                if (pw > 30 && pd > 20) {
+                    ctxPlan.fillText(f.name, px + pw / 2, py + pd / 2 - (pd > 34 ? 6 : 0));
+                }
+                if (pw > 44 && pd > 34) {
+                    ctxPlan.font = '10px Inter, sans-serif';
+                    ctxPlan.fillStyle = '#f8fafc';
+                    ctxPlan.fillText(`${f.w}×${f.d}`, px + pw / 2, py + pd / 2 + 8);
+                }
+                ctxPlan.restore();
+            });
+        }
+
+        /**
+         * Disegna il Prospetto Frontale della Parete Nord
+         */
+        function drawElevation() {
+            const rect = elevContainer.getBoundingClientRect();
+            const W = rect.width;
+            const H = rect.height;
+            if (W <= 0 || H <= 0) return;
+
+            ctxElev.clearRect(0, 0, W, H);
+            ctxElev.fillStyle = '#ffffff';
+            ctxElev.fillRect(0, 0, W, H);
+
+            const padding = 55;
+            const scaleX = (W - padding * 2) / state.room.width;
+            const scaleY = (H - padding * 2) / state.room.height;
+            const scale = Math.min(scaleX, scaleY);
+
+            const wallPxW = state.room.width * scale;
+            const wallPxH = state.room.height * scale;
+            const offsetX = (W - wallPxW) / 2;
+            const offsetY = (H - wallPxH) / 2;
+
+            elevTransform = { scale, offsetX, offsetY };
+
+            // Sfondo Parete Nord bianco
+            ctxElev.fillStyle = '#ffffff';
+            ctxElev.fillRect(offsetX, offsetY, wallPxW, wallPxH);
+
+            // Griglia verticale e orizzontale (spaziatura impostabile in cm, default 10 cm)
+            const step = Math.max(1, state.gridStep || 10);
+            ctxElev.save();
+            ctxElev.strokeStyle = '#cbd5e1';
+            ctxElev.lineWidth = 1;
+            ctxElev.beginPath();
+            for (let x = step; x < state.room.width; x += step) {
+                const px = Math.round(offsetX + x * scale) + 0.5;
+                ctxElev.moveTo(px, offsetY);
+                ctxElev.lineTo(px, offsetY + wallPxH);
+            }
+            for (let z = step; z < state.room.height; z += step) {
+                const py = Math.round(offsetY + wallPxH - z * scale) + 0.5;
+                ctxElev.moveTo(offsetX, py);
+                ctxElev.lineTo(offsetX + wallPxW, py);
+            }
+            ctxElev.stroke();
+            ctxElev.restore();
+
+            // Bordo parete
+            ctxElev.strokeStyle = '#d97706';
+            ctxElev.lineWidth = 3;
+            ctxElev.strokeRect(offsetX, offsetY, wallPxW, wallPxH);
+
+            // Linea pavimento più spessa
+            ctxElev.strokeStyle = '#334155';
+            ctxElev.lineWidth = 4;
+            ctxElev.beginPath();
+            ctxElev.moveTo(offsetX - 10, offsetY + wallPxH);
+            ctxElev.lineTo(offsetX + wallPxW + 10, offsetY + wallPxH);
+            ctxElev.stroke();
+
+            // Quote
+            ctxElev.fillStyle = '#b45309';
+            ctxElev.font = 'bold 12px Inter, sans-serif';
+            ctxElev.textAlign = 'center';
+            ctxElev.fillText(`PROSPETTO PARETE NORD (${state.room.width} cm)`, offsetX + wallPxW / 2, offsetY - 14);
+
+            ctxElev.save();
+            ctxElev.translate(offsetX - 18, offsetY + wallPxH / 2);
+            ctxElev.rotate(-Math.PI / 2);
+            ctxElev.fillStyle = '#475569';
+            ctxElev.font = '11px Inter, sans-serif';
+            ctxElev.fillText(`H: ${state.room.height} cm`, 0, 0);
+            ctxElev.restore();
+
+            // Ordina i mobili per profondità: quelli più vicini alla parete nord (y minore) dietro,
+            // quelli più lontani (y maggiore) davanti nel prospetto.
+            const sorted = [...state.furnitures].sort((a, b) => a.y - b.y);
+
+            sorted.forEach(f => {
+                const px = offsetX + f.x * scale;
+                const pw = f.w * scale;
+                const ph = f.h * scale;
+                const py = offsetY + wallPxH - ph;
+
+                const isSelected = f.id === state.selectedId || f.id === state.draggingId;
+
+                ctxElev.save();
+                ctxElev.fillStyle = f.color + 'd9';
+                ctxElev.fillRect(px, py, pw, ph);
+
+                ctxElev.strokeStyle = isSelected ? '#0f172a' : f.color;
+                ctxElev.lineWidth = isSelected ? 2.5 : 1.5;
+                ctxElev.strokeRect(px, py, pw, ph);
+
+                // Etichette
+                ctxElev.fillStyle = '#ffffff';
+                ctxElev.font = 'bold 11px Inter, sans-serif';
+                ctxElev.textAlign = 'center';
+                ctxElev.textBaseline = 'middle';
+                if (pw > 30 && ph > 24) {
+                    ctxElev.fillText(f.name, px + pw / 2, py + ph / 2 - (ph > 38 ? 6 : 0));
+                }
+                if (pw > 44 && ph > 38) {
+                    ctxElev.font = '10px Inter, sans-serif';
+                    ctxElev.fillStyle = '#f8fafc';
+                    ctxElev.fillText(`${f.w}×H${f.h}`, px + pw / 2, py + ph / 2 + 8);
+                }
+                ctxElev.restore();
+            });
+        }
+
+        function drawAll() {
+            document.getElementById('plan-dim-label').textContent = `${state.room.width} × ${state.room.length} cm`;
+            document.getElementById('elev-dim-label').textContent = `${state.room.width} × ${state.room.height} cm`;
+            drawPlan();
+            drawElevation();
+        }
+
+        /**
+         * Aggiorna la lista HTML dei mobili nella sidebar
+         */
+        function renderFurnitureList() {
+            const listEl = document.getElementById('furniture-list');
+            const countEl = document.getElementById('furn-count');
+            const totalEl = document.getElementById('furn-total-price');
+            countEl.textContent = state.furnitures.length;
+
+            const total = state.furnitures.reduce((sum, f) => sum + (Number(f.price) || 0), 0);
+            totalEl.textContent = `€ ${total.toFixed(2).replace('.', ',')}`;
+
+            if (state.furnitures.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500 italic text-center py-2">Nessun mobile inserito.</p>';
+                return;
+            }
+
+            listEl.innerHTML = state.furnitures.map(f => {
+                const priceVal = Number(f.price) || 0;
+                const priceLabel = priceVal.toFixed(2).replace('.', ',');
+                return `
+                <div class="flex items-center justify-between bg-slate-800 border ${f.id === state.selectedId ? 'border-sky-400' : 'border-slate-700'} rounded-lg p-2 gap-2 cursor-pointer" onclick="selectFurniture('${f.id}')">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-4 h-4 rounded shrink-0 border border-white/20" style="background-color: ${f.color}"></span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-white truncate flex items-center gap-1.5">
+                                <span>${f.name}</span>
+                                <span class="text-[10px] font-mono text-emerald-400 font-normal">€ ${priceLabel}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 font-mono">L:${f.w} P:${f.d} H:${f.h} | X:${Math.round(f.x)} Y:${Math.round(f.y)}</div>
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteFurniture('${f.id}')" class="text-slate-400 hover:text-rose-400 p-1 rounded transition-colors" title="Elimina">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+            listEl.innerHTML = state.furnitures.map(f => `
+                <div class="flex items-center justify-between bg-slate-800 border ${f.id === state.selectedId ? 'border-sky-400' : 'border-slate-700'} rounded-lg p-2 gap-2 cursor-pointer" onclick="selectFurniture('${f.id}')">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-4 h-4 rounded shrink-0 border border-white/20" style="background-color: ${f.color}"></span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-white truncate">${f.name}</div>
+                            <div class="text-[10px] text-slate-400 font-mono">L:${f.w} P:${f.d} H:${f.h} | X:${Math.round(f.x)} Y:${Math.round(f.y)}</div>
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteFurniture('${f.id}')" class="text-slate-400 hover:text-rose-400 p-1 rounded transition-colors" title="Elimina">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.selectFurniture = function(id) {
+            state.selectedId = id;
+            renderFurnitureList();
+            drawAll();
+        };
+
+        window.deleteFurniture = function(id) {
+            state.furnitures = state.furnitures.filter(f => f.id !== id);
+            if (state.selectedId === id) state.selectedId = null;
+            renderFurnitureList();
+            drawAll();
+            showToast('Mobile rimosso');
+        };
+
+        /**
+         * Logica di Snap (alle pareti sempre attiva, tra mobili opzionale)
+         */
+        function applySnap(active, targetX, targetY) {
+            let x = targetX;
+            let y = targetY;
+            const t = state.snapThreshold;
+
+            // Snap alle pareti (sempre attivo)
+            if (Math.abs(x) < t) x = 0;
+            if (Math.abs(y) < t) y = 0;
+            if (Math.abs((x + active.w) - state.room.width) < t) x = state.room.width - active.w;
+            if (Math.abs((y + active.d) - state.room.length) < t) y = state.room.length - active.d;
+
+            // Snap tra mobili (se attivato)
+            if (state.snapFurniture) {
+                state.furnitures.forEach(other => {
+                    if (other.id === active.id) return;
+
+                    // Snap asse X (fianco a fianco o allineati)
+                    if (Math.abs(x - (other.x + other.w)) < t) x = other.x + other.w;
+                    if (Math.abs((x + active.w) - other.x) < t) x = other.x - active.w;
+                    if (Math.abs(x - other.x) < t) x = other.x;
+                    if (Math.abs((x + active.w) - (other.x + other.w)) < t) x = other.x + other.w - active.w;
+
+                    // Snap asse Y (davanti/dietro o allineati)
+                    if (Math.abs(y - (other.y + other.d)) < t) y = other.y + other.d;
+                    if (Math.abs((y + active.d) - other.y) < t) y = other.y - active.d;
+                    if (Math.abs(y - other.y) < t) y = other.y;
+                    if (Math.abs((y + active.d) - (other.y + other.d)) < t) y = other.y + other.d - active.d;
+                });
+            }
+
+            // Limita sempre il mobile all'interno dei confini della stanza
+            x = Math.max(0, Math.min(x, state.room.width - active.w));
+            y = Math.max(0, Math.min(y, state.room.length - active.d));
+
+            return { x, y };
+        }
+
+        /**
+         * Converte coordinate mouse/touch nel sistema di coordinate in cm della Pianta
+         */
+        function getPlanCoords(clientX, clientY) {
+            const rect = canvasPlan.getBoundingClientRect();
+            const px = clientX - rect.left;
+            const py = clientY - rect.top;
+            return {
+                x: (px - planTransform.offsetX) / planTransform.scale,
+                y: (py - planTransform.offsetY) / planTransform.scale
+            };
+        }
+
+        function handlePointerDown(clientX, clientY) {
+            const pos = getPlanCoords(clientX, clientY);
+            // Cerca dall'ultimo disegnato al primo
+            for (let i = state.furnitures.length - 1; i >= 0; i--) {
+                const f = state.furnitures[i];
+                if (pos.x >= f.x && pos.x <= f.x + f.w && pos.y >= f.y && pos.y <= f.y + f.d) {
+                    state.draggingId = f.id;
+                    state.selectedId = f.id;
+                    state.dragOffset = { x: pos.x - f.x, y: pos.y - f.y };
+                    canvasPlan.classList.add('dragging');
+                    renderFurnitureList();
+                    drawAll();
+                    return;
+                }
+            }
+            state.selectedId = null;
+            renderFurnitureList();
+            drawAll();
+        }
+
+        function handlePointerMove(clientX, clientY) {
+            const pos = getPlanCoords(clientX, clientY);
+            const coordsEl = document.getElementById('cursor-coords');
+            coordsEl.textContent = `X: ${Math.max(0, Math.round(pos.x))} cm | Y: ${Math.max(0, Math.round(pos.y))} cm`;
+
+            if (!state.draggingId) return;
+            const active = state.furnitures.find(f => f.id === state.draggingId);
+            if (!active) return;
+
+            const rawX = pos.x - state.dragOffset.x;
+            const rawY = pos.y - state.dragOffset.y;
+            const snapped = applySnap(active, rawX, rawY);
+
+            active.x = snapped.x;
+            active.y = snapped.y;
+
+            drawAll();
+            renderFurnitureList();
+        }
+
+        function handlePointerUp() {
+            state.draggingId = null;
+            canvasPlan.classList.remove('dragging');
+        }
+
+        // Eventi Mouse sulla Pianta
+        canvasPlan.addEventListener('mousedown', e => handlePointerDown(e.clientX, e.clientY));
+        window.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', handlePointerUp);
+
+        // Eventi Touch sulla Pianta
+        canvasPlan.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) {
+                const t = e.touches[0];
+                handlePointerDown(t.clientX, t.clientY);
+            }
+        }, { passive: true });
+        // Aggiunta mobile (incluso prezzo)
+        document.getElementById('form-add-furniture').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('furn-name').value.trim() || 'Mobile';
+            const w = Math.min(state.room.width, Math.max(10, parseInt(document.getElementById('furn-w').value) || 60));
+            const d = Math.min(state.room.length, Math.max(10, parseInt(document.getElementById('furn-d').value) || 50));
+            const h = Math.min(state.room.height, Math.max(10, parseInt(document.getElementById('furn-h').value) || 100));
+            const price = Math.max(0, parseFloat(document.getElementById('furn-price').value) || 0);
+            const color = document.getElementById('furn-color').value;
+
+            const newFurn = {
+                id: 'f_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                name, w, d, h, price, color,
+                x: 0,
+                y: 0 // Di default appoggiato alla Parete Nord
+            };
+            state.furnitures.push(newFurn);
+            state.selectedId = newFurn.id;
+            document.getElementById('furn-name').value = '';
+            document.getElementById('furn-price').value = '0';
+            renderFurnitureList();
+            drawAll();
+            showToast(`${name} aggiunto (€ ${price.toFixed(2).replace('.', ',')})`);
+        });
+
+        // Toggle snap tra mobili
+        document.getElementById('toggle-snap-furniture').addEventListener('change', (e) => {
+            state.snapFurniture = e.target.checked;
+            showToast(state.snapFurniture ? 'Snap tra mobili attivato' : 'Snap tra mobili disattivato');
+        });
+
+        // Spaziatura griglia impostabile
+        document.getElementById('grid-step').addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            if (val >= 1 && val <= 200) {
+                state.gridStep = val;
+                drawAll();
+            }
+        });
+
+        // Ricaricamento da localStorage
+        document.getElementById('btn-load').addEventListener('click', () => {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    showToast('Nessun progetto salvato trovato', true);
+                    return;
+                }
+                const data = JSON.parse(raw);
+                if (data.room && Array.isArray(data.furnitures)) {
+                    state.room = data.room;
+                    state.furnitures = data.furnitures;
+                    document.getElementById('room-w').value = state.room.width;
+                    document.getElementById('room-l').value = state.room.length;
+                    document.getElementById('room-h').value = state.room.height;
+                    state.selectedId = null;
+                    renderFurnitureList();
+                    drawAll();
+                    showToast('Progetto ricaricato con successo!');
+                }
+            } catch (err) {
+                showToast('Errore nel caricamento del progetto', true);
+            }
+        });
+
+        // Esporta file .json
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+            const payload = JSON.stringify({ room: state.room, furnitures: state.furnitures }, null, 2);
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `stanza_cad_${state.room.width}x${state.room.length}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File JSON esportato');
+        });
+
+        // Importa file .json
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (data.room && Array.isArray(data.furnitures)) {
+                        state.room = data.room;
+                        state.furnitures = data.furnitures;
+                        document.getElementById('room-w').value = state.room.width;
+                        document.getElementById('room-l').value = state.room.length;
+                        document.getElementById('room-h').value = state.room.height;
+                        renderFurnitureList();
+                        drawAll();
+                        showToast('File JSON importato con successo!');
+                    } else {
+                        showToast('Formato JSON non valido', true);
+                    }
+                } catch (err) {
+                    showToast('Impossibile leggere il file JSON', true);
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        // Avvio e gestione resize
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function () {
+            resizeCanvases();
+            renderFurnitureList();
+        };
+    </script>
+</body>
+</html>
+```
