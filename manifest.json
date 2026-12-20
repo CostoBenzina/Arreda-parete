@@ -1,0 +1,29 @@
+{
+"name": "Arreda Parete",
+"short_name": "Arreda Parete",
+"description": "Progettazione 2D e prospetto parete con matrice mobili per Arreda Parete",
+"start_url": "./index.html",
+"display": "standalone",
+"background_color": "#ffffff",
+"theme_color": "#0284c7",
+"icons": [
+{
+"src": "icone_parete_192.svg",
+"sizes": "192x192",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+},
+{
+"src": "icone_parete_512.svg",
+"sizes": "512x512",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+},
+{
+"src": "icone_parete.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
