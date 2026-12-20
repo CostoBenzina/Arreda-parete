@@ -8,21 +8,15 @@
 "theme_color": "#0284c7",
 "icons": [
 {
-"src": "icone_parete_192.svg",
+"src": "icone_parete_192.png",
 "sizes": "192x192",
-"type": "image/svg+xml",
+"type": "image/png",
 "purpose": "any maskable"
 },
 {
-"src": "icone_parete_512.svg",
+"src": "icone_parete_512.png",
 "sizes": "512x512",
-"type": "image/svg+xml",
-"purpose": "any maskable"
-},
-{
-"src": "icone_parete.svg",
-"sizes": "any",
-"type": "image/svg+xml",
+"type": "image/png",
 "purpose": "any maskable"
 }
 ]
