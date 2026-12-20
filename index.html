@@ -34,6 +34,24 @@
             background: #475569;
             border-radius: 3px;
         }
+        /* Effetto nebulosa aurora boreale bianca cangiante per la distinta mobili */
+        @keyframes aurora-nebula {
+            0% {
+                box-shadow: 0 0 8px 1px rgba(255, 255, 255, 0.45), 0 0 18px 3px rgba(224, 242, 254, 0.30), inset 0 0 10px rgba(255, 255, 255, 0.25);
+            }
+            33% {
+                box-shadow: 0 0 12px 2px rgba(255, 255, 255, 0.65), 0 0 24px 6px rgba(186, 230, 253, 0.38), inset 0 0 14px rgba(255, 255, 255, 0.35);
+            }
+            66% {
+                box-shadow: 0 0 10px 1px rgba(240, 249, 255, 0.55), 0 0 20px 4px rgba(255, 255, 255, 0.32), inset 0 0 12px rgba(224, 242, 254, 0.30);
+            }
+            100% {
+                box-shadow: 0 0 8px 1px rgba(255, 255, 255, 0.45), 0 0 18px 3px rgba(224, 242, 254, 0.30), inset 0 0 10px rgba(255, 255, 255, 0.25);
+            }
+        }
+        .furn-aurora-active {
+            animation: aurora-nebula 3.2s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
@@ -68,15 +86,15 @@
                 <div class="mt-3">
                     <div class="grid grid-cols-3 gap-2">
                         <div>
-                            <label class="block text-[11px] text-slate-400 mb-1">Larghezza (X)</label>
+                            <label class="block text-[11px] text-slate-400 mb-1">Largh.</label>
                             <input type="number" id="room-w" value="362" min="100" max="1500" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
                         </div>
                         <div>
-                            <label class="block text-[11px] text-slate-400 mb-1">Lunghezza (Y)</label>
+                            <label class="block text-[11px] text-slate-400 mb-1">Lungh.</label>
                             <input type="number" id="room-l" value="362" min="100" max="1500" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
                         </div>
                         <div>
-                            <label class="block text-[11px] text-slate-400 mb-1">Altezza (Z)</label>
+                            <label class="block text-[11px] text-slate-400 mb-1">Altez.</label>
                             <input type="number" id="room-h" value="297" min="150" max="600" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
                         </div>
                     </div>
@@ -105,6 +123,14 @@
                             <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-5"></div>
                         </div>
                     </label>
+                    <label class="flex items-center justify-between cursor-pointer select-none">
+                        <span class="text-sm text-slate-200">Mostra nomi mobili</span>
+                        <div class="relative">
+                            <input type="checkbox" id="toggle-show-names" checked class="sr-only peer">
+                            <div class="w-10 h-5 bg-slate-600 rounded-full peer peer-checked:bg-sky-500 transition-colors"></div>
+                            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-5"></div>
+                        </div>
+                    </label>
                     <div class="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-700/60">
                         <span>Snap alle pareti</span>
                         <span class="text-emerald-400 font-semibold">Sempre attivo</span>
@@ -122,6 +148,17 @@
                     <span class="text-slate-400 transition-transform group-open:rotate-180">▼</span>
                 </summary>
                 <div class="mt-3">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <label for="furn-sort" class="text-[11px] text-slate-400">Ordina per:</label>
+                        <select id="furn-sort" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-sky-500">
+                            <option value="default">Inserimento</option>
+                            <option value="type">Tipologia</option>
+                            <option value="name">Nome (A-Z)</option>
+                            <option value="price">Prezzo (€)</option>
+                            <option value="size">Misure (L×P)</option>
+                            <option value="color">Colore</option>
+                        </select>
+                    </div>
                     <div id="furniture-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
                         <p class="text-xs text-slate-500 italic text-center py-2">Nessun mobile inserito.</p>
                     </div>
@@ -163,38 +200,89 @@
 
             <!-- Aggiungi Mobile (ultima scheda, più vicina alle 2 viste) -->
             <section class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/80">
-                <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-400 mb-3">Aggiungi Mobile</h2>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 id="form-furn-title" class="text-xs font-semibold uppercase tracking-wider text-sky-400">Aggiungi Mobile</h2>
+                    <button type="button" id="btn-cancel-edit" class="hidden text-[11px] text-rose-400 hover:text-rose-300 font-medium">Annulla</button>
+                </div>
                 <form id="form-add-furniture" class="space-y-3">
                     <div>
                         <label class="block text-[11px] text-slate-400 mb-1">Nome mobile</label>
                         <input type="text" id="furn-name" placeholder="Es. Armadio, Scrivania..." required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
                     </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Tipologia</label>
+                        <select id="furn-type" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                            <option value="Armadio">Armadio</option>
+                            <option value="Scrivania">Scrivania</option>
+                            <option value="Sedia">Sedia</option>
+                            <option value="Letto">Letto</option>
+                            <option value="Comodino">Comodino</option>
+                            <option value="Libreria">Libreria</option>
+                            <option value="Scarpiera">Scarpiera</option>
+                            <option value="Mobile basso">Mobile basso</option>
+                            <option value="Cassettiera">Cassettiera</option>
+                            <option value="Mensola">Mensola</option>
+                            <option value="TV">TV</option>
+                            <option value="Luce">Luce</option>
+                            <option value="Divano">Divano</option>
+                            <option value="Altro">Altro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Forma in pianta</label>
+                        <select id="furn-shape" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                            <option value="rect">Rettangolare / Quadrato</option>
+                            <option value="oval">Circolare / Ovale (automatico)</option>
+                        </select>
+                    </div>
                     <div class="grid grid-cols-3 gap-2">
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Largh. (cm)</label>
-                            <input type="number" id="furn-w" value="100" min="10" max="500" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                            <input type="number" id="furn-w" value="100" min="10" max="1500" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Prof. (cm)</label>
-                            <input type="number" id="furn-d" value="60" min="10" max="500" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                            <input type="number" id="furn-d" value="60" min="10" max="1500" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
                         </div>
                         <div>
                             <label class="block text-[11px] text-slate-400 mb-1">Alt. (cm)</label>
-                            <input type="number" id="furn-h" value="200" min="10" max="500" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                            <input type="number" id="furn-h" value="200" min="10" max="600" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-[11px] text-slate-400 mb-1">Prezzo (€)</label>
-                        <input type="number" id="furn-price" value="0" min="0" step="0.01" placeholder="Es. 250.00" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <div class="flex-1">
-                            <label class="block text-[11px] text-slate-400 mb-1">Colore</label>
-                            <input type="color" id="furn-color" value="#38bdf8" class="w-full h-9 bg-slate-800 border border-slate-600 rounded-lg cursor-pointer p-0.5">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Quota pavimento (cm)</label>
+                            <input type="number" id="furn-z" value="0" min="0" max="600" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
                         </div>
-                        <button type="submit" class="mt-4 flex-1 bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold py-2 px-3 rounded-lg transition-colors shadow-lg shadow-sky-900/30">
-                            + Inserisci
-                        </button>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Prezzo (€)</label>
+                            <input type="number" id="furn-price" value="0" min="0" step="0.01" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-[11px] text-slate-400">Colore mobile</label>
+                            <span id="color-hex-label" class="text-[10px] font-mono text-slate-400">#7c9eb2</span>
+                        </div>
+                        <div class="flex items-center gap-2 pt-0.5">
+                            <input type="color" id="furn-color" value="#7c9eb2" class="w-10 h-9 bg-slate-800 border border-slate-600 rounded-lg cursor-pointer p-0.5 shrink-0">
+                            <div class="relative flex-1" id="color-dropdown-wrapper">
+                                <button type="button" id="btn-color-dropdown" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg px-2.5 py-2 text-xs text-slate-200 flex items-center justify-between gap-2 transition-colors">
+                                    <span class="flex items-center gap-2 truncate">
+                                        <span id="color-dropdown-preview" class="w-4 h-4 rounded border border-white/25 shrink-0" style="background-color: #7c9eb2;"></span>
+                                        <span id="color-dropdown-text" class="truncate">Griglia colori</span>
+                                    </span>
+                                    <span class="text-slate-400 text-[10px]">▼</span>
+                                </button>
+                                <div id="color-dropdown-menu" class="hidden absolute left-0 right-0 bottom-full mb-1.5 z-40 bg-slate-800 border border-slate-600 rounded-xl p-2.5 shadow-2xl">
+                                    <div class="text-[10px] text-slate-400 mb-2 font-medium">Scelta rapida (griglia)</div>
+                                    <div id="color-swatches" class="grid grid-cols-6 gap-1.5"></div>
+                                </div>
+                            </div>
+                            <button type="submit" id="btn-submit-furn" class="bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold py-2 px-3 rounded-lg transition-colors shadow-lg shadow-sky-900/30 shrink-0">
+                                + Inserisci
+                            </button>
+                        </div>
                     </div>
                 </form>
             </section>
@@ -254,30 +342,268 @@
             room: { width: 362, length: 362, height: 297 },
             gridStep: 10,     // Spaziatura griglia in cm (default 10 cm)
             snapFurniture: true,
+            showNames: true,  // Mostra/nasconde i nomi dei mobili nelle 2 viste
             snapThreshold: 8, // Distanza in cm per attivare lo snap
-// ... existing code ... -->
+            sortBy: 'default', // Ordinamento distinta mobili
+            editingId: null,   // ID del mobile attualmente in modifica
+            furnitures: [],
+            selectedId: null,
+            draggingId: null,
+            dragOffset: { x: 0, y: 0 }
+        };
+
+        const STORAGE_KEY = 'arreda_parete_stanza_ac_v1';
+
+        const DEFAULT_COLORS = [
+            '#d6c7b2', '#c8b093', '#a67c52', '#7a543e', '#4b3621', '#2c1e16',
+            '#f8fafc', '#e5e7eb', '#94a3b8', '#475569', '#1e293b', '#0f172a',
+            '#7c9eb2', '#38bdf8', '#0284c7', '#2563eb', '#4f46e5', '#a78bfa',
+            '#86efac', '#34d399', '#059669', '#65a30d', '#fde68a', '#fbbf24',
+            '#fb923c', '#ea580c', '#e11d48', '#f472b6', '#c084fc', '#9ca3af'
+        ];
+
+        function renderColorSwatches() {
+            const container = document.getElementById('color-swatches');
+            const colorInput = document.getElementById('furn-color');
+            const hexLabel = document.getElementById('color-hex-label');
+            const preview = document.getElementById('color-dropdown-preview');
+            if (!container || !colorInput) return;
+
+            const current = (colorInput.value || '').toLowerCase();
+            if (hexLabel) hexLabel.textContent = current;
+            if (preview) preview.style.backgroundColor = current;
+
+            container.innerHTML = DEFAULT_COLORS.map(hex => {
+                const isSelected = hex.toLowerCase() === current;
+                return `<button type="button" data-color="${hex}" title="${hex}" class="w-full aspect-square rounded-md border transition-transform hover:scale-110 ${isSelected ? 'ring-2 ring-white scale-105 border-white' : 'border-white/25'}" style="background-color: ${hex};"></button>`;
+            }).join('');
+
+            container.querySelectorAll('button[data-color]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const hex = btn.getAttribute('data-color');
+                    colorInput.value = hex;
+                    renderColorSwatches();
+                    const menu = document.getElementById('color-dropdown-menu');
+                    if (menu) menu.classList.add('hidden');
+                });
+            });
+        }
+
         /**
-         * Disegna una griglia CAD di sfondo
+         * Mostra una notifica toast temporanea (sostituisce alert())
          */
-        function drawGrid(ctx, width, height, stepPx = 20) {
-            // Evita cicli infiniti o freeze se stepPx è troppo piccolo
-            if (!stepPx || stepPx < 2) return;
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            if (!toast || !msgEl) return;
+            msgEl.textContent = msg;
+            toast.classList.remove('bg-emerald-600', 'bg-rose-600', 'translate-y-20', 'opacity-0');
+            toast.classList.add(isError ? 'bg-rose-600' : 'bg-emerald-600', 'translate-y-0', 'opacity-100');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+
+        // Riferimenti DOM e contesti Canvas
+        const planContainer = document.getElementById('plan-container');
+        const elevContainer = document.getElementById('elev-container');
+        const canvasPlan = document.getElementById('canvas-plan');
+        const canvasElev = document.getElementById('canvas-elev');
+        const ctxPlan = canvasPlan.getContext('2d');
+        const ctxElev = canvasElev.getContext('2d');
+
+        let planTransform = { scale: 1, offsetX: 0, offsetY: 0 };
+        let elevTransform = { scale: 1, offsetX: 0, offsetY: 0 };
+        let toastTimer = null;
+        let auroraAnimId = null;
+
+        /**
+         * Scurisce un colore esadecimale di una percentuale (es. 0.35 = 35% più scuro)
+         */
+        function darkenColor(hex, factor = 0.35) {
+            const clean = hex.replace('#', '');
+            const r = Math.max(0, Math.round(parseInt(clean.substring(0, 2), 16) * (1 - factor)));
+            const g = Math.max(0, Math.round(parseInt(clean.substring(2, 4), 16) * (1 - factor)));
+            const b = Math.max(0, Math.round(parseInt(clean.substring(4, 6), 16) * (1 - factor)));
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        /**
+         * Calcola l'insieme degli ID dei mobili che si sovrappongono/intersecano sia in Pianta (X/Y) che in Prospetto (Z/H)
+         */
+        function getCollidingFurnitureIds() {
+            const colliding = new Set();
+            const list = state.furnitures;
+            for (let i = 0; i < list.length; i++) {
+                const a = list[i];
+                const az = Math.max(0, Number(a.z) || 0);
+                for (let j = i + 1; j < list.length; j++) {
+                    const b = list[j];
+                    const bz = Math.max(0, Number(b.z) || 0);
+
+                    const overlapX = a.x < b.x + b.w && a.x + a.w > b.x;
+                    const overlapY = a.y < b.y + b.d && a.y + a.d > b.y;
+                    const overlapZ = az < bz + b.h && az + a.h > bz;
+
+                    if (overlapX && overlapY && overlapZ) {
+                        colliding.add(a.id);
+                        colliding.add(b.id);
+                    }
+                }
+            }
+            return colliding;
+        }
+
+        /**
+         * Disegna un'icona triangolare ALERT nell'angolo in alto a destra del mobile sulle viste CAD
+         */
+        function drawAlertBadge(ctx, px, py, pw, ph) {
+            if (pw < 16 || ph < 16) return;
+            const size = Math.min(18, Math.max(12, Math.min(pw, ph) * 0.35));
+            const cx = px + pw - size * 0.65;
+            const cy = py + size * 0.65;
+
             ctx.save();
-            ctx.strokeStyle = '#e5e7eb';
-            ctx.lineWidth = 0.75;
+            // Triangolo rosso con bordo bianco
             ctx.beginPath();
-            for (let x = 0; x < width; x += stepPx) {
-                ctx.moveTo(x, 0); ctx.lineTo(x, height);
-            }
-            for (let y = 0; y < height; y += stepPx) {
-                ctx.moveTo(0, y); ctx.lineTo(width, y);
-            }
+            ctx.moveTo(cx, cy - size * 0.55);
+            ctx.lineTo(cx + size * 0.55, cy + size * 0.45);
+            ctx.lineTo(cx - size * 0.55, cy + size * 0.45);
+            ctx.closePath();
+            ctx.fillStyle = '#e11d48';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#ffffff';
             ctx.stroke();
+
+            // Punto esclamativo bianco
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.max(8, Math.round(size * 0.55))}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('!', cx, cy + size * 0.12);
             ctx.restore();
         }
 
         /**
-         * Disegna la Vista in Pianta (Dall'alto)
+         * Restituisce colore testo scuro se lo sfondo è chiaro, altrimenti bianco
+         */
+        function getContrastTextColor(hex) {
+            const clean = hex.replace('#', '');
+            const r = parseInt(clean.substring(0, 2), 16);
+            const g = parseInt(clean.substring(2, 4), 16);
+            const b = parseInt(clean.substring(4, 6), 16);
+            const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            return luminance > 0.62 ? '#0f172a' : '#ffffff';
+        }
+
+        /**
+         * Disegna un alone nebulosa aurora boreale bianca cangiante attorno al mobile evidenziato
+         */
+        function drawAuroraHighlight(ctx, px, py, pw, ph, shape = 'rect') {
+            const t = performance.now() * 0.0022;
+            const pulse = 0.5 + 0.5 * Math.sin(t);
+            const driftX = Math.sin(t * 0.9) * 4;
+            const driftY = Math.cos(t * 1.1) * 4;
+
+            ctx.save();
+            // Alone esterno fluorescente bianco/azzurro ghiaccio
+            ctx.shadowColor = `rgba(255, 255, 255, ${0.65 + pulse * 0.3})`;
+            ctx.shadowBlur = 14 + pulse * 10;
+            ctx.shadowOffsetX = driftX * 0.35;
+            ctx.shadowOffsetY = driftY * 0.35;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${0.7 + pulse * 0.25})`;
+            ctx.lineWidth = 3 + pulse * 1.5;
+            if (shape === 'oval') {
+                ctx.beginPath();
+                ctx.ellipse(px + pw / 2, py + ph / 2, pw / 2 + 1, ph / 2 + 1, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                ctx.strokeRect(px - 1, py - 1, pw + 2, ph + 2);
+            }
+
+            // Seconda onda nebulosa morbida cangiante
+            ctx.shadowColor = `rgba(224, 242, 254, ${0.55 + pulse * 0.25})`;
+            ctx.shadowBlur = 22 + pulse * 12;
+            ctx.shadowOffsetX = -driftX * 0.4;
+            ctx.shadowOffsetY = -driftY * 0.4;
+            ctx.strokeStyle = `rgba(240, 249, 255, ${0.45 + pulse * 0.2})`;
+            ctx.lineWidth = 2;
+            if (shape === 'oval') {
+                ctx.beginPath();
+                ctx.ellipse(px + pw / 2, py + ph / 2, pw / 2 + 2, ph / 2 + 2, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                ctx.strokeRect(px - 2, py - 2, pw + 4, ph + 4);
+            }
+            ctx.restore();
+        }
+
+        /**
+         * Ridimensiona i canvas in base al contenitore supportando display ad alta densità (HiDPI)
+         */
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+            const planRect = planContainer.getBoundingClientRect();
+            const elevRect = elevContainer.getBoundingClientRect();
+
+            if (planRect.width > 0 && planRect.height > 0) {
+                canvasPlan.width = Math.round(planRect.width * dpr);
+                canvasPlan.height = Math.round(planRect.height * dpr);
+                ctxPlan.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            if (elevRect.width > 0 && elevRect.height > 0) {
+                canvasElev.width = Math.round(elevRect.width * dpr);
+                canvasElev.height = Math.round(elevRect.height * dpr);
+                ctxElev.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            drawAll();
+        }
+
+        /**
+         * Disegna nome e misure adattandoli alla dimensione del quadrilatero con contrasto automatico
+         */
+        function drawFittedLabel(ctx, name, dims, px, py, pw, ph, bgColor) {
+            if (!state.showNames) return;
+            if (pw < 18 || ph < 14) return;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(px + 2, py + 2, Math.max(0, pw - 4), Math.max(0, ph - 4));
+            ctx.clip();
+
+            const textColor = getContrastTextColor(bgColor);
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const maxW = Math.max(10, pw - 8);
+            let fontSize = Math.min(13, Math.max(8, Math.floor(Math.min(pw / 5.5, ph / 2.4))));
+            ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+
+            while (fontSize > 8 && ctx.measureText(name).width > maxW) {
+                fontSize--;
+                ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+            }
+
+            const cx = px + pw / 2;
+            const cy = py + ph / 2;
+
+            if (ph >= 34 && pw >= 36) {
+                ctx.fillText(name, cx, cy - 6);
+                ctx.font = `${Math.max(8, fontSize - 2)}px Inter, sans-serif`;
+                ctx.globalAlpha = 0.85;
+                ctx.fillText(dims, cx, cy + 7);
+            } else {
+                ctx.fillText(name, cx, cy);
+            }
+            ctx.restore();
+        }
+
+        /**
+         * Disegna la Vista in Pianta (dall'alto)
          */
         function drawPlan() {
             const rect = planContainer.getBoundingClientRect();
@@ -301,11 +627,11 @@
 
             planTransform = { scale, offsetX, offsetY };
 
-            // Stanza (sfondo bianco e griglia grigia sottile)
+            // Sfondo stanza bianco
             ctxPlan.fillStyle = '#ffffff';
             ctxPlan.fillRect(offsetX, offsetY, roomPxW, roomPxL);
 
-            // Griglia interna stanza (spaziatura impostabile in cm, default 10 cm)
+            // Griglia sottile grigia
             const step = Math.max(1, state.gridStep || 10);
             ctxPlan.save();
             ctxPlan.strokeStyle = '#cbd5e1';
@@ -329,63 +655,78 @@
             ctxPlan.lineWidth = 3;
             ctxPlan.strokeRect(offsetX, offsetY, roomPxW, roomPxL);
 
-            // Evidenziazione Parete Nord (in alto)
-            ctxPlan.strokeStyle = '#d97706';
-            ctxPlan.lineWidth = 4;
+            // Parete Nord evidenziata in alto
+            ctxPlan.strokeStyle = '#0284c7';
+            ctxPlan.lineWidth = 5;
             ctxPlan.beginPath();
             ctxPlan.moveTo(offsetX, offsetY);
             ctxPlan.lineTo(offsetX + roomPxW, offsetY);
             ctxPlan.stroke();
 
-            // Etichetta Parete Nord
-            ctxPlan.fillStyle = '#b45309';
+            ctxPlan.fillStyle = '#0369a1';
             ctxPlan.font = 'bold 12px Inter, sans-serif';
             ctxPlan.textAlign = 'center';
             ctxPlan.fillText(`PARETE NORD (${state.room.width} cm)`, offsetX + roomPxW / 2, offsetY - 14);
 
-            // Etichetta quota lunghezza (sinistra)
-            ctxPlan.save();
-            ctxPlan.translate(offsetX - 18, offsetY + roomPxL / 2);
-            ctxPlan.rotate(-Math.PI / 2);
-            ctxPlan.fillStyle = '#475569';
-            ctxPlan.font = '11px Inter, sans-serif';
-            ctxPlan.fillText(`${state.room.length} cm`, 0, 0);
-            ctxPlan.restore();
-
-            // Disegno dei mobili in pianta
+            // Disegno dei mobili in Pianta
+            const collidingIds = getCollidingFurnitureIds();
             state.furnitures.forEach(f => {
                 const px = offsetX + f.x * scale;
                 const py = offsetY + f.y * scale;
                 const pw = f.w * scale;
                 const pd = f.d * scale;
-
+                const shape = f.shape === 'oval' ? 'oval' : 'rect';
                 const isSelected = f.id === state.selectedId || f.id === state.draggingId;
+                const isColliding = collidingIds.has(f.id);
 
                 ctxPlan.save();
-                // Corpo del mobile
-                ctxPlan.fillStyle = f.color + 'cc'; // leggera trasparenza
-                ctxPlan.fillRect(px, py, pw, pd);
-
-                // Bordo del mobile
-                ctxPlan.strokeStyle = isSelected ? '#0f172a' : f.color;
-                ctxPlan.lineWidth = isSelected ? 2.5 : 1.5;
-                ctxPlan.strokeRect(px, py, pw, pd);
-
-                // Nome e misure al centro
-                ctxPlan.fillStyle = '#ffffff';
-                ctxPlan.font = 'bold 11px Inter, sans-serif';
-                ctxPlan.textAlign = 'center';
-                ctxPlan.textBaseline = 'middle';
-                if (pw > 30 && pd > 20) {
-                    ctxPlan.fillText(f.name, px + pw / 2, py + pd / 2 - (pd > 34 ? 6 : 0));
+                if (isSelected) {
+                    drawAuroraHighlight(ctxPlan, px, py, pw, pd, shape);
                 }
-                if (pw > 44 && pd > 34) {
-                    ctxPlan.font = '10px Inter, sans-serif';
-                    ctxPlan.fillStyle = '#f8fafc';
-                    ctxPlan.fillText(`${f.w}×${f.d}`, px + pw / 2, py + pd / 2 + 8);
+
+                ctxPlan.fillStyle = f.color + (isSelected ? 'f2' : 'd9');
+                ctxPlan.strokeStyle = isColliding ? '#e11d48' : darkenColor(f.color, isSelected ? 0.45 : 0.35);
+                ctxPlan.lineWidth = isSelected || isColliding ? 3 : 2.5;
+
+                if (shape === 'oval') {
+                    ctxPlan.beginPath();
+                    ctxPlan.ellipse(px + pw / 2, py + pd / 2, pw / 2, pd / 2, 0, 0, Math.PI * 2);
+                    ctxPlan.fill();
+                    ctxPlan.stroke();
+                } else {
+                    ctxPlan.fillRect(px, py, pw, pd);
+                    ctxPlan.strokeRect(px, py, pw, pd);
+                }
+
+                drawFittedLabel(ctxPlan, f.name, `${f.w}×${f.d}`, px, py, pw, pd, f.color);
+                if (isColliding) {
+                    drawAlertBadge(ctxPlan, px, py, pw, pd);
                 }
                 ctxPlan.restore();
             });
+        }
+
+        /**
+         * Gestisce il ciclo di animazione della nebulosa bianca solo quando c'è un mobile selezionato
+         */
+        function updateAuroraLoop() {
+            if (state.selectedId || state.draggingId) {
+                if (!auroraAnimId) {
+                    const stepLoop = () => {
+                        if (!state.selectedId && !state.draggingId) {
+                            auroraAnimId = null;
+                            return;
+                        }
+                        drawPlan();
+                        drawElevation();
+                        auroraAnimId = requestAnimationFrame(stepLoop);
+                    };
+                    auroraAnimId = requestAnimationFrame(stepLoop);
+                }
+            } else if (auroraAnimId) {
+                cancelAnimationFrame(auroraAnimId);
+                auroraAnimId = null;
+            }
         }
 
         /**
@@ -460,41 +801,35 @@
             ctxElev.rotate(-Math.PI / 2);
             ctxElev.fillStyle = '#475569';
             ctxElev.font = '11px Inter, sans-serif';
-            ctxElev.fillText(`H: ${state.room.height} cm`, 0, 0);
+            ctxElev.textAlign = 'center';
+            ctxElev.fillText(`Altezza ${state.room.height} cm`, 0, 0);
             ctxElev.restore();
 
-            // Ordina i mobili per profondità: quelli più vicini alla parete nord (y minore) dietro,
-            // quelli più lontani (y maggiore) davanti nel prospetto.
-            const sorted = [...state.furnitures].sort((a, b) => a.y - b.y);
-
-            sorted.forEach(f => {
+            // Disegno dei mobili nel Prospetto (usando X, larghezza W, altezza H e quota dal pavimento Z)
+            const collidingIds = getCollidingFurnitureIds();
+            state.furnitures.forEach(f => {
+                const zBase = Math.max(0, Number(f.z) || 0);
                 const px = offsetX + f.x * scale;
                 const pw = f.w * scale;
                 const ph = f.h * scale;
-                const py = offsetY + wallPxH - ph;
-
+                const py = offsetY + wallPxH - (zBase + f.h) * scale;
                 const isSelected = f.id === state.selectedId || f.id === state.draggingId;
+                const isColliding = collidingIds.has(f.id);
 
                 ctxElev.save();
-                ctxElev.fillStyle = f.color + 'd9';
-                ctxElev.fillRect(px, py, pw, ph);
+                if (isSelected) {
+                    drawAuroraHighlight(ctxElev, px, py, pw, ph, 'rect');
+                }
 
-                ctxElev.strokeStyle = isSelected ? '#0f172a' : f.color;
-                ctxElev.lineWidth = isSelected ? 2.5 : 1.5;
+                ctxElev.fillStyle = f.color + (isSelected ? 'f2' : 'd9');
+                ctxElev.strokeStyle = isColliding ? '#e11d48' : darkenColor(f.color, isSelected ? 0.45 : 0.35);
+                ctxElev.lineWidth = isSelected || isColliding ? 3 : 2.5;
+                ctxElev.fillRect(px, py, pw, ph);
                 ctxElev.strokeRect(px, py, pw, ph);
 
-                // Etichette
-                ctxElev.fillStyle = '#ffffff';
-                ctxElev.font = 'bold 11px Inter, sans-serif';
-                ctxElev.textAlign = 'center';
-                ctxElev.textBaseline = 'middle';
-                if (pw > 30 && ph > 24) {
-                    ctxElev.fillText(f.name, px + pw / 2, py + ph / 2 - (ph > 38 ? 6 : 0));
-                }
-                if (pw > 44 && ph > 38) {
-                    ctxElev.font = '10px Inter, sans-serif';
-                    ctxElev.fillStyle = '#f8fafc';
-                    ctxElev.fillText(`${f.w}×H${f.h}`, px + pw / 2, py + ph / 2 + 8);
+                drawFittedLabel(ctxElev, f.name, `${f.w}×${f.h}${zBase > 0 ? ` (↑${zBase})` : ''}`, px, py, pw, ph, f.color);
+                if (isColliding) {
+                    drawAlertBadge(ctxElev, px, py, pw, ph);
                 }
                 ctxElev.restore();
             });
@@ -505,6 +840,7 @@
             document.getElementById('elev-dim-label').textContent = `${state.room.width} × ${state.room.height} cm`;
             drawPlan();
             drawElevation();
+            updateAuroraLoop();
         }
 
         /**
@@ -524,26 +860,94 @@
                 return;
             }
 
-            listEl.innerHTML = state.furnitures.map(f => {
+            // Copia e ordina i mobili in base al criterio selezionato
+            const ordered = [...state.furnitures];
+            switch (state.sortBy) {
+                case 'type':
+                    ordered.sort((a, b) => (a.type || 'Altro').localeCompare(b.type || 'Altro', 'it') || a.name.localeCompare(b.name, 'it'));
+                    break;
+                case 'name':
+                    ordered.sort((a, b) => a.name.localeCompare(b.name, 'it'));
+                    break;
+                case 'price':
+                    ordered.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+                    break;
+                case 'size':
+                    ordered.sort((a, b) => (a.w * a.d) - (b.w * b.d));
+                    break;
+                case 'color':
+                    ordered.sort((a, b) => a.color.localeCompare(b.color));
+                    break;
+            }
+
+            const collidingIds = getCollidingFurnitureIds();
+            listEl.innerHTML = ordered.map(f => {
                 const priceVal = Number(f.price) || 0;
                 const priceLabel = priceVal.toFixed(2).replace('.', ',');
+                const isSelected = f.id === state.selectedId;
+                const isColliding = collidingIds.has(f.id);
+                const typeLabel = f.type || 'Altro';
+                const isOval = f.shape === 'oval';
                 return `
-                <div class="flex items-center justify-between bg-slate-800 border ${f.id === state.selectedId ? 'border-sky-400' : 'border-slate-700'} rounded-lg p-2 gap-2 cursor-pointer" onclick="selectFurniture('${f.id}')">
+                <div class="flex items-center justify-between bg-slate-800 border-2 ${isSelected ? 'furn-aurora-active' : ''} rounded-lg p-2 gap-2 cursor-pointer transition-all" style="border-color: ${isColliding ? '#e11d48' : f.color};" onclick="selectFurniture('${f.id}')">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-4 h-4 rounded shrink-0 border border-white/20" style="background-color: ${f.color}"></span>
+                        <span class="w-4 h-4 ${isOval ? 'rounded-full' : 'rounded'} shrink-0 border border-white/20" style="background-color: ${f.color}"></span>
                         <div class="min-w-0">
                             <div class="text-xs font-semibold text-white truncate flex items-center gap-1.5">
+                                ${isColliding ? `<span title="Collisione: si sovrappone ad un altro mobile in pianta e prospetto" class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-600 text-white shrink-0">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path></svg>
+                                </span>` : ''}
                                 <span>${f.name}</span>
+                                <span class="text-[9px] bg-slate-700 text-sky-300 px-1.5 py-0.5 rounded font-normal">${typeLabel}${isOval ? (f.w === f.d ? ' · ○' : ' · ⬭') : ''}</span>
                                 <span class="text-[10px] font-mono text-emerald-400 font-normal">€ ${priceLabel}</span>
                             </div>
-                            <div class="text-[10px] text-slate-400 font-mono">L:${f.w} P:${f.d} H:${f.h} | X:${Math.round(f.x)} Y:${Math.round(f.y)}</div>
+                            <div class="text-[10px] text-slate-400 font-mono">L:${f.w} P:${f.d} H:${f.h} Z:${f.z || 0} | X:${Math.round(f.x)} Y:${Math.round(f.y)}</div>
                         </div>
                     </div>
-                    <button onclick="event.stopPropagation(); deleteFurniture('${f.id}')" class="text-slate-400 hover:text-rose-400 p-1 rounded transition-colors" title="Elimina">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                        <button onclick="event.stopPropagation(); editFurniture('${f.id}')" class="text-slate-400 hover:text-sky-400 p-1 rounded transition-colors" title="Modifica">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </button>
+                        <button onclick="event.stopPropagation(); deleteFurniture('${f.id}')" class="text-slate-400 hover:text-rose-400 p-1 rounded transition-colors" title="Elimina">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
                 </div>`;
             }).join('');
+        }
+
+        window.editFurniture = function(id) {
+            const f = state.furnitures.find(item => item.id === id);
+            if (!f) return;
+            state.editingId = id;
+            state.selectedId = id;
+            document.getElementById('furn-name').value = f.name;
+            document.getElementById('furn-type').value = f.type || 'Altro';
+            document.getElementById('furn-shape').value = f.shape || 'rect';
+            document.getElementById('furn-w').value = f.w;
+            document.getElementById('furn-d').value = f.d;
+            document.getElementById('furn-h').value = f.h;
+            document.getElementById('furn-z').value = Math.max(0, Number(f.z) || 0);
+            document.getElementById('furn-price').value = f.price || 0;
+            document.getElementById('furn-color').value = f.color;
+            document.getElementById('form-furn-title').textContent = 'Modifica Mobile';
+            document.getElementById('btn-submit-furn').textContent = 'Salva Modifiche';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            renderFurnitureList();
+            drawAll();
+            document.getElementById('furn-name').focus();
+        };
+
+        function resetFurnitureForm() {
+            state.editingId = null;
+            document.getElementById('furn-name').value = '';
+            document.getElementById('furn-type').value = 'Armadio';
+            document.getElementById('furn-shape').value = 'rect';
+            document.getElementById('furn-z').value = '0';
+            document.getElementById('furn-price').value = '0';
+            document.getElementById('form-furn-title').textContent = 'Aggiungi Mobile';
+            document.getElementById('btn-submit-furn').textContent = '+ Inserisci';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
         }
 
         window.selectFurniture = function(id) {
@@ -555,6 +959,7 @@
         window.deleteFurniture = function(id) {
             state.furnitures = state.furnitures.filter(f => f.id !== id);
             if (state.selectedId === id) state.selectedId = null;
+            if (state.editingId === id) resetFurnitureForm();
             renderFurnitureList();
             drawAll();
             showToast('Mobile rimosso');
@@ -670,29 +1075,127 @@
                 handlePointerDown(t.clientX, t.clientY);
             }
         }, { passive: true });
-        // Aggiunta mobile (incluso prezzo)
+        window.addEventListener('touchmove', e => {
+            if (state.draggingId && e.touches.length === 1) {
+                const t = e.touches[0];
+                handlePointerMove(t.clientX, t.clientY);
+            }
+        }, { passive: true });
+        window.addEventListener('touchend', handlePointerUp);
+
+        // Aggiorna misure stanza
+        document.getElementById('btn-update-room').addEventListener('click', () => {
+            const w = Math.max(100, Math.min(1500, parseInt(document.getElementById('room-w').value) || 362));
+            const l = Math.max(100, Math.min(1500, parseInt(document.getElementById('room-l').value) || 362));
+            const h = Math.max(150, Math.min(600, parseInt(document.getElementById('room-h').value) || 297));
+            state.room = { width: w, length: l, height: h };
+            // Adatta la posizione dei mobili esistenti se fuori dai nuovi bordi
+            state.furnitures.forEach(f => {
+                f.x = Math.max(0, Math.min(f.x, w - f.w));
+                f.y = Math.max(0, Math.min(f.y, l - f.d));
+            });
+            renderFurnitureList();
+            drawAll();
+            showToast(`Stanza aggiornata: ${w}×${l}×${h} cm`);
+        });
+
+        // Gestione selettore colore e menu a tendina con griglia (non personalizzabile)
+        const btnColorDropdown = document.getElementById('btn-color-dropdown');
+        const colorDropdownMenu = document.getElementById('color-dropdown-menu');
+        btnColorDropdown.addEventListener('click', (e) => {
+            e.stopPropagation();
+            colorDropdownMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('color-dropdown-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                colorDropdownMenu.classList.add('hidden');
+            }
+        });
+        document.getElementById('furn-color').addEventListener('input', renderColorSwatches);
+
+        // Aggiunta o modifica mobile (incluso prezzo, tipologia, forma e quota dal pavimento)
         document.getElementById('form-add-furniture').addEventListener('submit', (e) => {
             e.preventDefault();
             const name = document.getElementById('furn-name').value.trim() || 'Mobile';
-            const w = Math.min(state.room.width, Math.max(10, parseInt(document.getElementById('furn-w').value) || 60));
-            const d = Math.min(state.room.length, Math.max(10, parseInt(document.getElementById('furn-d').value) || 50));
-            const h = Math.min(state.room.height, Math.max(10, parseInt(document.getElementById('furn-h').value) || 100));
+            const type = document.getElementById('furn-type').value || 'Altro';
+            const shape = document.getElementById('furn-shape').value || 'rect';
+            const w = parseInt(document.getElementById('furn-w').value);
+            const d = parseInt(document.getElementById('furn-d').value);
+            const h = parseInt(document.getElementById('furn-h').value);
+            const z = parseInt(document.getElementById('furn-z').value);
             const price = Math.max(0, parseFloat(document.getElementById('furn-price').value) || 0);
             const color = document.getElementById('furn-color').value;
 
-            const newFurn = {
-                id: 'f_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                name, w, d, h, price, color,
-                x: 0,
-                y: 0 // Di default appoggiato alla Parete Nord
-            };
-            state.furnitures.push(newFurn);
-            state.selectedId = newFurn.id;
-            document.getElementById('furn-name').value = '';
-            document.getElementById('furn-price').value = '0';
+            // Validazione: nessuna misura o quota negativa
+            if (isNaN(z) || z < 0) {
+                showToast('⚠️ Allarme: la quota dal pavimento non può essere negativa!', true);
+                return;
+            }
+            if (isNaN(w) || w <= 0 || isNaN(d) || d <= 0 || isNaN(h) || h <= 0) {
+                showToast('⚠️ Allarme: inserisci misure positive valide!', true);
+                return;
+            }
+
+            // Allarme se le misure oltrepassano pareti o soffitto
+            if (w > state.room.width) {
+                showToast(`⚠️ Allarme: larghezza (${w} cm) oltrepassa la parete (${state.room.width} cm)!`, true);
+                return;
+            }
+            if (d > state.room.length) {
+                showToast(`⚠️ Allarme: profondità (${d} cm) oltrepassa la stanza (${state.room.length} cm)!`, true);
+                return;
+            }
+            if (z + h > state.room.height) {
+                showToast(`⚠️ Allarme: altezza (${h} cm) + quota (${z} cm) oltrepassano il soffitto (${state.room.height} cm)!`, true);
+                return;
+            }
+
+            if (state.editingId) {
+                const target = state.furnitures.find(f => f.id === state.editingId);
+                if (target) {
+                    target.name = name;
+                    target.type = type;
+                    target.shape = shape;
+                    target.w = w;
+                    target.d = d;
+                    target.h = h;
+                    target.z = z;
+                    target.price = price;
+                    target.color = color;
+                    // Mantiene il mobile entro i confini della stanza se ridimensionato
+                    target.x = Math.max(0, Math.min(target.x, state.room.width - target.w));
+                    target.y = Math.max(0, Math.min(target.y, state.room.length - target.d));
+                    showToast(`${name} aggiornato`);
+                }
+                resetFurnitureForm();
+            } else {
+                const newFurn = {
+                    id: 'f_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                    name, type, shape, w, d, h, z, price, color,
+                    x: 0,
+                    y: 0 // Di default appoggiato alla Parete Nord
+                };
+                state.furnitures.push(newFurn);
+                state.selectedId = newFurn.id;
+                document.getElementById('furn-name').value = '';
+                document.getElementById('furn-z').value = '0';
+                document.getElementById('furn-price').value = '0';
+                showToast(`${name} aggiunto (€ ${price.toFixed(2).replace('.', ',')})`);
+            }
             renderFurnitureList();
             drawAll();
-            showToast(`${name} aggiunto (€ ${price.toFixed(2).replace('.', ',')})`);
+        });
+
+        // Annulla modifica mobile
+        document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+            resetFurnitureForm();
+        });
+
+        // Ordinamento distinta mobili
+        document.getElementById('furn-sort').addEventListener('change', (e) => {
+            state.sortBy = e.target.value;
+            renderFurnitureList();
         });
 
         // Toggle snap tra mobili
@@ -701,12 +1204,30 @@
             showToast(state.snapFurniture ? 'Snap tra mobili attivato' : 'Snap tra mobili disattivato');
         });
 
+        // Toggle visualizzazione nomi mobili nelle 2 viste
+        document.getElementById('toggle-show-names').addEventListener('change', (e) => {
+            state.showNames = e.target.checked;
+            drawAll();
+            showToast(state.showNames ? 'Nomi mobili visibili' : 'Nomi mobili nascosti');
+        });
+
         // Spaziatura griglia impostabile
         document.getElementById('grid-step').addEventListener('input', (e) => {
             const val = parseInt(e.target.value);
             if (val >= 1 && val <= 200) {
                 state.gridStep = val;
                 drawAll();
+            }
+        });
+
+        // Salvataggio in localStorage
+        document.getElementById('btn-save').addEventListener('click', () => {
+            try {
+                const payload = JSON.stringify({ room: state.room, furnitures: state.furnitures });
+                localStorage.setItem(STORAGE_KEY, payload);
+                showToast('Progetto salvato localmente!');
+            } catch (err) {
+                showToast('Errore nel salvataggio locale', true);
             }
         });
 
@@ -779,8 +1300,13 @@
         // Avvio e gestione resize
         window.addEventListener('resize', resizeCanvases);
         window.onload = function () {
-            resizeCanvases();
-            renderFurnitureList();
+            try {
+                renderColorSwatches();
+                resizeCanvases();
+                renderFurnitureList();
+            } catch (err) {
+                showToast('Errore di inizializzazione: ' + err.message, true);
+            }
         };
     </script>
 </body>
